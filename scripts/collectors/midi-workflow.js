@@ -1,7 +1,7 @@
 import { COLLECTION, MODULE_ID, SETTINGS } from '../constants.js'
 import { createActorReference } from '../events/actor-reference.js'
 import { logger } from '../logger.js'
-import { attackDie, naturalD20 } from './attack-die.js'
+import { d20Die, d20Mode, naturalD20 } from './d20-roll.js'
 
 const tokenUuid = token => token?.document?.uuid ?? token?.uuid
 
@@ -31,7 +31,8 @@ export function registerMidiWorkflowCollector(channel, {
       const events = [{ ...context, type: 'itemUse', occurrenceId: 'use', data: { spellLevel } }]
       const roll = workflow.attackRoll
       if (roll && Number.isFinite(roll.total)) {
-        const d20 = naturalD20(attackDie(roll))
+        const d20 = naturalD20(d20Die(roll))
+        const mode = d20Mode(roll)
         const hitMode = getMidiSettings()?.autoCheckHit
         const knownHits = typeof hitMode === 'string' && hitMode !== 'none'
         const hits = new Set([...(workflow.hitTargets ?? []), ...(workflow.hitTargetsEC ?? [])].map(tokenUuid))
@@ -41,7 +42,7 @@ export function registerMidiWorkflowCollector(channel, {
           events.push({
             ...context, type: 'attack', occurrenceId: 'attack', target,
             data: {
-              attackTotal: roll.total, d20,
+              attackTotal: roll.total, d20, d20Mode: mode,
               isCritical: typeof workflow.isCritical === 'boolean' ? workflow.isCritical : null,
               isFumble: typeof workflow.isFumble === 'boolean' ? workflow.isFumble : null,
               hit: target && knownHits ? hits.has(tokenUuid(token)) : null,

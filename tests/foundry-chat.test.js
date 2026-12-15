@@ -140,7 +140,48 @@ test('disabled, non-writer, no-GM and stopped collectors skip cards without repl
   assert.equal(storage.getStatus().eventCount, 0)
 })
 
-test('untyped rolls, checks, saves, damage cards, hidden content and unresolved references are skipped', async t => {
+test('typed checks, saves, and initiative keep one natural face even when Midi is active', async t => {
+  const { gm, world, message, emit, storage, collector, channel } = await setup(t)
+  gm.modules.get('midi-qol').active = true
+  world.values.set(SETTINGS.COLLECT_FROM_MIDI_QOL, false)
+  assert.equal(collector.getD20Status(), 'd20Rolls')
+  const skill = message('skill', {
+    type: 'check', system: { skill: 'ste' }, rolls: [roll(20, {
+      options: { advantageMode: 1 },
+      dice: [{ faces: 20, results: [{ result: 3, discarded: true }, { result: 20, active: true }] }],
+    })],
+  })
+  const cards = [
+    skill,
+    message('check', { type: 'check', system: { type: 'ability' }, rolls: [roll(11, { options: { advantageMode: 0 } })] }),
+    message('tool', { type: 'check', system: { tool: 'thief' } }),
+    message('save', { type: 'save', flags: { 'midi-qol': {} }, rolls: [roll(1, { options: { advantageMode: -1 } })] }),
+    message('death', { type: 'save', system: { type: 'death' } }),
+    message('initiative', { type: 'check', system: { type: 'initiative' } }),
+    message('base-initiative', { type: 'base', flags: { core: { initiativeRoll: true } } }),
+    skill,
+  ]
+  for (const card of cards) await emit(card)
+  await emit(message('fixed-initiative', { type: 'check', system: { type: 'initiative' }, rolls: [roll(10, { dice: [] })] }))
+  const events = await storage.readEvents()
+  assert.equal(events.length, 7)
+  assert.equal(events.every(event => event.type === 'd20Roll'), true)
+  const kinds = Object.groupBy(events, event => event.data.d20Type)
+  assert.equal(kinds.initiative.length, 2)
+  assert.equal(kinds.ability[0].data.d20, 11)
+  assert.equal(kinds.tool[0].data.d20, 19)
+  assert.equal(kinds.deathSave[0].data.d20, 19)
+  const summary = await channel.getPartyDamageSummary()
+  assert.equal(summary.attacks, 0)
+  assert.equal(summary.itemUses, 0)
+  assert.equal(summary.d20.skill.advantage[19], 1)
+  assert.equal(summary.d20.skill.advantage[2], 0)
+  assert.equal(summary.d20.save.disadvantage[0], 1)
+  assert.equal(summary.d20.initiative.unknown[18], 2)
+  assert.deepEqual((await channel.getActorSummary('Actor.hero')).actor.summary.d20, summary.d20)
+})
+
+test('untyped rolls, damage cards, hidden content and unresolved references are skipped', async t => {
   const { message, emit, storage } = await setup(t)
   for (const type of ['base', 'skill', 'savingThrow', 'damage', 'heal', undefined]) await emit(message(`other-${type}`, { type }))
   await emit(message('hidden', { isContentVisible: false }))

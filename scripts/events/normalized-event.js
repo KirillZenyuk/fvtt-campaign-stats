@@ -1,4 +1,4 @@
-import { COMBAT_EVENT_TYPES, EVENT_SCHEMA_VERSION, EVENT_TYPES, PARTICIPANT_GROUPS, SIDES, STORAGE } from '../constants.js'
+import { COMBAT_EVENT_TYPES, D20_MODES, D20_TYPES, EVENT_SCHEMA_VERSION, EVENT_TYPES, PARTICIPANT_GROUPS, SIDES, STORAGE } from '../constants.js'
 import { sha256 } from '../utils/sha256.js'
 
 const eventTypes = new Set(Object.values(EVENT_TYPES))
@@ -111,6 +111,15 @@ function eventData(value, type) {
   if (data.applicationId !== null && !/^[a-f0-9]{64}$/.test(data.applicationId)) {
     throw new Error('data.applicationId must be a stable event identity')
   }
+  if ([EVENT_TYPES.ATTACK, EVENT_TYPES.D20_ROLL].includes(type) && value.d20Mode != null) {
+    if (!D20_MODES.includes(value.d20Mode)) throw new Error('data.d20Mode is invalid')
+    data.d20Mode = value.d20Mode
+  }
+  if (type === EVENT_TYPES.D20_ROLL) {
+    if (data.d20 === null) throw new Error('d20Roll requires a kept d20 face')
+    if (value.d20Type === 'attack' || !D20_TYPES.includes(value.d20Type)) throw new Error('data.d20Type is invalid')
+    data.d20Type = value.d20Type
+  }
   if (type === EVENT_TYPES.DAMAGE || type === EVENT_TYPES.HEALING) {
     if (data.hpDamage !== null || data.tempHpDamage !== null) {
       data.hpDamage ??= 0
@@ -166,7 +175,7 @@ export async function normalizeEvent(input) {
   if (!event.workflowId && !event.messageUuid && !event.occurrenceId) {
     throw new Error('An event requires workflowId, messageUuid, or a stable occurrenceId')
   }
-  if ([EVENT_TYPES.ATTACK, EVENT_TYPES.ITEM_USE].includes(event.type) && !event.source) {
+  if ([EVENT_TYPES.ATTACK, EVENT_TYPES.D20_ROLL, EVENT_TYPES.ITEM_USE].includes(event.type) && !event.source) {
     throw new Error(`${event.type} requires a source actor`)
   }
   if ([EVENT_TYPES.DAMAGE, EVENT_TYPES.HEALING].includes(event.type) && !event.target) {

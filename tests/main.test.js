@@ -11,7 +11,7 @@ test('module startup connects settings, public API, navigation, and confirmed ma
   const world = createWorld({ pack: memory.pack })
   const currentGame = world.client('gm-a')
   currentGame.modules.set(MODULE_ID, {})
-  currentGame.i18n = { localize: key => key }
+  currentGame.i18n = { lang: 'en', localize: key => key }
   const registeredSettings = new Map()
   currentGame.settings.register = (_namespace, key, config) => registeredSettings.set(key, config)
   class Application {
@@ -238,6 +238,48 @@ test('module startup connects settings, public API, navigation, and confirmed ma
     assert.equal(cleared.actorDetails, null)
     assert.equal(app.selectedActorUuid, null)
     assert.deepEqual(cleared.actorOptions, [])
+  })
+
+  await t.test('Actor and Global d20 filters use the kept face, preserve view state, and include historical attacks', async () => {
+    const hero = { actorUuid: 'Actor.hero', name: 'Hero', group: 'party' }
+    const ally = { actorUuid: 'Actor.ally', name: 'Ally', group: 'party' }
+    await api.events.submit([
+      rawEvent({ type: 'attack', source: hero, occurrenceId: 'old-attack', data: { d20: 1 } }),
+      rawEvent({ type: 'd20Roll', source: hero, occurrenceId: 'skill', data: { d20: 20, d20Type: 'skill', d20Mode: 'advantage' } }),
+      rawEvent({ type: 'd20Roll', source: ally, occurrenceId: 'save', data: { d20: 9, d20Type: 'save', d20Mode: 'normal' } }),
+    ])
+    const app = api.openDashboard('actor')
+    app.selectedActorUuid = hero.actorUuid
+    const handlers = new Map()
+    app.element = {
+      querySelector: () => null,
+      querySelectorAll: selector => selector === '[data-d20-filter]' ? ['type', 'mode'].map(field => ({
+        addEventListener: (_name, listener) => handlers.set(field, listener),
+      })) : [],
+    }
+    const change = (field, value) => handlers.get(field)({ currentTarget: { dataset: { d20Filter: field }, value } })
+    const actor = await app._prepareContext({})
+    assert.deepEqual(actor.d20Stats.metrics.map(metric => metric.value), ['2', '10.5', '1', '1'])
+    await app._onRender(actor, {})
+    change('type', 'skill')
+    change('mode', 'advantage')
+    let filtered = (await app._prepareContext({})).d20Stats
+    assert.equal(filtered.total, 1)
+    assert.equal(filtered.bars[19].count, 1)
+    assert.equal(filtered.referenceHeight, null)
+
+    api.openDashboard('global')
+    const global = await app._prepareContext({})
+    assert.equal(global.d20Stats.total, 3)
+    await app._onRender(global, {})
+    change('mode', 'normal')
+    filtered = (await app._prepareContext({})).d20Stats
+    assert.equal(filtered.bars[8].count, 1)
+    assert.equal(filtered.referenceHeight, 5)
+    assert.equal((await api.openDashboard('combat')._prepareContext({})).d20Stats, null)
+    assert.equal((await api.openDashboard('actor')._prepareContext({})).d20Stats.bars[19].count, 1)
+    app.d20Filters.clear()
+    await api.storage.clearEvents()
   })
 
   await t.test('GM View selects campaign/combat, hides private content after authority loss, and clears stale scopes', async () => {

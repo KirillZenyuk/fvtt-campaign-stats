@@ -266,6 +266,79 @@ test('context survives transfer to the client applying damage; only the active G
   assert.equal(storage.getStatus().eventCount, 1)
 })
 
+test('a GM can apply, undo, and reapply damage from a player card without the original Midi workflow', async t => {
+  const { gm, hooks, hero, enemy, workflow, storage, channel } = await setup(t)
+  const card = {
+    id: 'cast1', uuid: workflow.itemCardUuid, type: 'usage', flags: { 'midi-qol': { messageType: 'attack' } },
+    getAssociatedActor: () => hero.actor, getAssociatedToken: () => hero.token,
+    getAssociatedItem: () => workflow.item, getAssociatedActivity: () => ({ id: 'strike' }),
+  }
+  gm.messages = new Map([[card.id, card]])
+  enemy.actor.token = enemy.token
+  const commit = async (options, value, temp, undo) => {
+    Object.defineProperty(options, 'midiUndo', { value: undo })
+    const changes = { system: { attributes: { hp: { value, temp } } } }
+    await hooks.trigger('dnd5e.preApplyDamage', enemy.actor, undo ? -4 : 4, changes, options)
+    Object.assign(enemy.actor.system.attributes.hp, { value, temp })
+    await hooks.trigger('updateActor', enemy.actor, changes, structuredClone(options), gm.user.id)
+    await hooks.trigger('dnd5e.applyDamage', enemy.actor, 4, options)
+  }
+
+  // The damage tray can serialize its originating message through Midi's GM socket.
+  const options = { originatingMessage: { _id: card.id }, midi: {} }
+  await commit(options, 3, 0, false)
+  const [event] = await storage.readEvents()
+  assert.equal(event.data.amount, 4)
+  assert.equal(event.data.hpDamage, 2)
+  assert.equal(event.data.tempHpDamage, 2)
+  assert.equal(event.data.nonCriticalMax, null)
+  assert.equal(event.workflowId, card.uuid)
+  assert.equal(event.source.actorUuid, hero.actor.uuid)
+  assert.equal(event.target.tokenUuid, enemy.token.uuid)
+  assert.equal(event.item.activityId, 'strike')
+  assert.equal(event.combat, null)
+  assert.equal((await channel.getPartyDamageSummary()).damageDealt, 4)
+  assert.equal((await channel.getActorSummary(hero.actor.uuid)).actor.summary.damageDealt, 4)
+
+  // Midi persists nested options on its Undo card but drops the originating message object.
+  const savedMidi = JSON.stringify(options.midi)
+  await commit({ midi: JSON.parse(savedMidi) }, 5, 2, true)
+  assert.equal((await channel.getPartyDamageSummary()).damageDealt, 0)
+  await commit({ midi: JSON.parse(savedMidi) }, 3, 0, false)
+  assert.equal((await channel.getPartyDamageSummary()).damageDealt, 4)
+  assert.equal(storage.getStatus().eventCount, 3)
+})
+
+test('damage applied by a player from a Midi card is saved by the GM; unrelated D&D5e applications are ignored', async t => {
+  const { hero, enemy, workflow, world, storage, channel } = await setup(t)
+  const player = world.client('player')
+  const playerStorage = new CampaignStatsStorageService({ getGame: () => player })
+  const playerChannel = new CollectionChannel({ getGame: () => player, getHooks: () => world.hooks, storage: playerStorage })
+  await playerChannel.start()
+  const hooks = createHooks()
+  const collector = registerMidiDamageCollector(playerChannel, { getGame: () => player, hooks, createOperationId: () => 'player-1' })
+  t.after(() => { collector.stop(); playerChannel.stop() })
+  const card = {
+    id: 'cast1', uuid: workflow.itemCardUuid, type: 'usage', flags: { 'midi-qol': { messageType: 'attack' } },
+    getAssociatedActor: () => hero.actor, getAssociatedToken: () => hero.token, getAssociatedItem: () => workflow.item,
+  }
+  player.messages = new Map([[card.id, card]])
+  const apply = async (origin, value) => {
+    const options = { origin }
+    await hooks.trigger('dnd5e.preApplyDamage', enemy.actor, 2, {}, options)
+    enemy.actor.system.attributes.hp.value = value
+    await hooks.trigger('dnd5e.applyDamage', enemy.actor, 2, options)
+    await world.socket.flush()
+  }
+  await apply({ ...card, flags: {} }, 3)
+  await apply(card, 3)
+  assert.equal(storage.getStatus().eventCount, 0)
+  await apply(card, 1)
+  assert.equal(playerStorage.ready, false)
+  assert.equal(storage.getStatus().eventCount, 1)
+  assert.equal((await channel.getPartyDamageSummary()).damageDealt, 2)
+})
+
 test('party aggregation separates healing while ignoring duplicates, other creatures, summons, and malformed legacy data', () => {
   const first = rawEvent({ id: 'one' })
   const summary = summarizePartyDamage([

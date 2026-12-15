@@ -5,6 +5,7 @@ import { logger } from '../logger.js'
 import { assertActiveGM, isActiveGM } from '../collection/authority.js'
 import { maintenanceService } from '../maintenance/maintenance-service.js'
 import { canSortTable, prepareTable, toggleTableSort } from '../ui/table-sort.js'
+import { D20_FILTERS, prepareD20Stats } from '../ui/d20-stats.js'
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api
 const actorSummaryFields = { direct: 'summary', summons: 'summonSummary', combined: 'combinedSummary' }
@@ -67,6 +68,7 @@ export class CampaignStatsDashboard extends HandlebarsApplicationMixin(Applicati
   maintenanceBusy = false
   maintenanceNotice = null
   tableSorts = new Map()
+  d20Filters = new Map()
 
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-dashboard`,
@@ -244,6 +246,8 @@ export class CampaignStatsDashboard extends HandlebarsApplicationMixin(Applicati
         durationMinutes: combat.durationSeconds === null ? '—' : (combat.durationSeconds / 60).toFixed(1),
       } : null,
       damageSummary,
+      d20Stats: damageSummary && ['actor', 'global'].includes(view)
+        ? prepareD20Stats(damageSummary.d20, this.d20Filters.get(view), game.i18n.lang) : null,
       tables,
       hpTiles: damageSummary ? tiles(damageSummary, hpMetrics) : [],
       attackTiles: damageSummary ? tiles(damageSummary, view === 'actor' ? attackMetrics : attackMetrics.slice(0, 2)) : [],
@@ -304,6 +308,16 @@ export class CampaignStatsDashboard extends HandlebarsApplicationMixin(Applicati
       if (image.complete && !image.naturalWidth) hide()
     }
     const view = this.currentView
+    for (const select of this.element.querySelectorAll('[data-d20-filter]')) {
+      select.addEventListener('change', event => {
+        const { value, dataset } = event.currentTarget
+        const field = dataset.d20Filter
+        if (!canViewStats() || this.currentView !== view || !['actor', 'global'].includes(view)
+          || !Object.hasOwn(D20_FILTERS, field) || !D20_FILTERS[field].includes(value)) return
+        this.d20Filters.set(view, { ...this.d20Filters.get(view), [field]: value })
+        this.render({ force: true })
+      })
+    }
     const property = { combat: 'selectedCombatUuid', actor: 'selectedActorUuid', gm: 'selectedGmCombatUuid' }[view]
     if (!property) return
     this.element.querySelector(`[name="campaign-stats-${view}"]`)?.addEventListener('change', event => {

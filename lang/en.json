@@ -171,6 +171,36 @@
       "accuracy": "Accuracy",
       "explanation": "Rolls, crits, and fumbles count once per attack. Hits and misses count per target; accuracy excludes unknown outcomes."
     },
+    "d20": {
+      "title": "d20 rolls",
+      "type": "Roll type",
+      "mode": "Roll mode",
+      "types": {
+        "all": "All types",
+        "attack": "Attacks",
+        "skill": "Skill checks",
+        "ability": "Ability checks",
+        "tool": "Tool checks",
+        "save": "Saving throws",
+        "deathSave": "Death saving throws",
+        "initiative": "Initiative"
+      },
+      "modes": {
+        "all": "All modes",
+        "normal": "Normal",
+        "advantage": "Advantage",
+        "disadvantage": "Disadvantage",
+        "unknown": "Unknown mode"
+      },
+      "total": "Recorded rolls",
+      "mean": "Mean face",
+      "twenties": "Natural 20s",
+      "ones": "Natural 1s",
+      "distribution": "Distribution of kept d20 faces",
+      "bar": "Face {face} · {count} rolls ({percent})",
+      "reference": "Expected for a normal d20 · 5% per face",
+      "empty": "No recorded d20 results match these filters."
+    },
     "items": {
       "title": "Item and spell statistics",
       "item": "Item / spell",

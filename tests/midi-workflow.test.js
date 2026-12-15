@@ -95,6 +95,7 @@ test('multi-target attacks count one roll/use/crit and distinct outcomes; repeat
   assert.equal(summary.misses, 1)
   assert.equal(summary.hitRateLabel, '66.7%')
   assert.equal(summary.items[0].attacks, 1)
+  assert.equal(summary.d20.attack.unknown[18], 1)
 })
 
 test('non-damaging spells count once per cast and rank by uses without merging identical names', async t => {

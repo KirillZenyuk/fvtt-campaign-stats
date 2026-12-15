@@ -28,6 +28,7 @@ Hooks.once('ready', async () => {
   collectionChannel.setCollectorStatus('foundry', combat.getStatus)
   const chat = registerFoundryChatCollector(collectionChannel)
   collectionChannel.setCollectorStatus('foundryChat', chat.getStatus)
+  collectionChannel.setCollectorStatus('foundryD20', chat.getD20Status)
 
   game.modules.get(MODULE_ID).api = {
     openDashboard: view => CampaignStatsDashboard.open(view),

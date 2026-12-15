@@ -2,28 +2,48 @@ import { COLLECTION, MODULE_ID, SETTINGS } from '../constants.js'
 import { getActiveGM, isActiveGM } from '../collection/authority.js'
 import { createActorReference } from '../events/actor-reference.js'
 import { logger } from '../logger.js'
-import { attackDie, naturalD20 } from './attack-die.js'
+import { d20Die, d20Mode, naturalD20 } from './d20-roll.js'
 
-/** Observe committed native D&D5e cards; never interpret rolled damage as applied HP. */
+function standaloneD20Type(message) {
+  if (message.type === 'check') {
+    if (message.system?.type === 'initiative') return 'initiative'
+    if (message.system?.skill) return 'skill'
+    if (message.system?.tool) return 'tool'
+    return 'ability'
+  }
+  if (message.type === 'save') return message.system?.type === 'death' ? 'deathSave' : 'save'
+  if (message.type === 'base' && message.flags?.core?.initiativeRoll) return 'initiative'
+  return null
+}
+
+/** Observe committed D&D5e cards on the writer. Midi workflows provide their own attacks and uses. */
 export function registerFoundryChatCollector(channel, { getGame = () => game, hooks = Hooks } = {}) {
-  const getStatus = () => {
+  const getD20Status = () => {
     const currentGame = getGame()
     if (!currentGame.settings.get(MODULE_ID, SETTINGS.ENABLED)) return 'disabled'
-    if (currentGame.modules.get('midi-qol')?.active) return 'midiPreferred'
     if (!getActiveGM(currentGame)) return 'noActiveGM'
-    return isActiveGM(currentGame) ? 'attacksAndItemUses' : 'standby'
+    return isActiveGM(currentGame) ? 'd20Rolls' : 'standby'
+  }
+  const getStatus = () => {
+    const status = getD20Status()
+    if (status === 'disabled') return status
+    if (getGame().modules.get('midi-qol')?.active) return 'midiPreferred'
+    return status === 'd20Rolls' ? 'attacksAndItemUses' : status
   }
   const id = hooks.on('createChatMessage', async message => {
-    if (!['attack', 'usage'].includes(message?.type) || !message.uuid
-      || message.visible === false || message.isContentVisible === false) return
-    const status = getStatus()
-    if (status !== 'attacksAndItemUses') {
+    if (!message?.uuid || message.visible === false || message.isContentVisible === false) return
+    const d20Type = standaloneD20Type(message)
+    if (!d20Type && !['attack', 'usage'].includes(message.type)) return
+    const getCardStatus = d20Type ? getD20Status : getStatus
+    const ready = d20Type ? 'd20Rolls' : 'attacksAndItemUses'
+    const status = getCardStatus()
+    if (status !== ready) {
       if (status === 'noActiveGM') logger.debug('Native chat activity skipped: no active GM', message.uuid)
       return
     }
     try {
       const origin = message.getOriginatingMessage?.() ?? message
-      if (message.flags?.['midi-qol'] || origin.flags?.['midi-qol']) return
+      if (!d20Type && (message.flags?.['midi-qol'] || origin.flags?.['midi-qol'])) return
       const token = message.getAssociatedToken?.()
       const actor = token?.actor ?? message.getAssociatedActor?.() ?? message.speakerActor
       if (!actor) return
@@ -45,12 +65,21 @@ export function registerFoundryChatCollector(channel, { getGame = () => game, ho
       else {
         for (const [index, roll] of Array.from(message.rolls ?? []).entries()) {
           if (roll?._evaluated !== true || !Number.isFinite(roll.total)) continue
-          const die = attackDie(roll)
+          const die = d20Die(roll)
           if (die?.faces !== 20) continue
+          const d20 = naturalD20(die)
+          const mode = d20Mode(roll)
+          if (d20Type) {
+            if (d20 !== null) events.push({
+              ...context, type: 'd20Roll', occurrenceId: `${message.uuid}:d20:${index}`,
+              data: { d20, d20Mode: mode, d20Type },
+            })
+            continue
+          }
           events.push({ ...context, type: 'attack', occurrenceId: `${message.uuid}:attack:${index}`,
             data: {
               attackTotal: roll.total,
-              d20: naturalD20(die),
+              d20, d20Mode: mode,
               isCritical: typeof roll.isCritical === 'boolean' ? roll.isCritical : null,
               isFumble: typeof roll.isFumble === 'boolean' ? roll.isFumble : null,
               hit: null,
@@ -59,12 +88,12 @@ export function registerFoundryChatCollector(channel, { getGame = () => game, ho
         }
       }
       for (let offset = 0; offset < events.length; offset += COLLECTION.MAX_BATCH_EVENTS) {
-        if (getStatus() !== 'attacksAndItemUses') return
+        if (getCardStatus() !== ready) return
         await channel.submitEvents(events.slice(offset, offset + COLLECTION.MAX_BATCH_EVENTS))
       }
     } catch (error) {
       logger.error('Could not record native D&D5e chat activity', error)
     }
   })
-  return { getStatus, stop: () => hooks.off('createChatMessage', id) }
+  return { getStatus, getD20Status, stop: () => hooks.off('createChatMessage', id) }
 }

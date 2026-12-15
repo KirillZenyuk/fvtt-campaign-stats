@@ -208,6 +208,80 @@
   font-variant-numeric: tabular-nums;
 }
 .campaign-stats-tile i { grid-area: icon; color: var(--stats-muted); font-size: 14px; }
+.campaign-stats-tile dd small { color: var(--stats-muted); font-size: 12px; font-weight: 400; white-space: nowrap; }
+
+.campaign-stats-d20-filters { display: flex; flex-wrap: wrap; gap: 7px; }
+.campaign-stats-d20-filters .campaign-stats-selector { width: auto; }
+.campaign-stats-d20-chart-scroll { overflow-x: auto; }
+.campaign-stats-d20-chart {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 3px;
+  min-width: 32rem;
+  margin: 0;
+  padding: 14px 0 2px;
+  list-style: none;
+}
+.campaign-stats-d20-chart li {
+  --bar-color: var(--color-text-secondary, var(--stats-muted));
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--stats-muted);
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.campaign-stats-d20-chart li[data-tone='red'] { --bar-color: var(--stats-damage); }
+.campaign-stats-d20-chart li[data-tone='gold'] { --bar-color: var(--stats-accent); }
+.campaign-stats-d20-track {
+  position: relative;
+  height: 108px;
+  border-bottom: 1px solid var(--stats-line);
+  background: var(--stats-surface);
+  border-radius: 3px 3px 0 0;
+}
+.campaign-stats-d20-chart[style] .campaign-stats-d20-track::after {
+  position: absolute;
+  z-index: 1;
+  inset-inline: -1.5px;
+  bottom: var(--d20-reference);
+  border-top: 1px dashed var(--color-text-primary);
+  content: '';
+}
+.campaign-stats-d20-bar {
+  position: absolute;
+  inset-inline: 2px;
+  bottom: 0;
+  height: var(--d20-height);
+  border-radius: 3px 3px 0 0;
+  background: var(--bar-color);
+}
+.campaign-stats-d20-count {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  bottom: calc(var(--d20-height) + 1px);
+  color: var(--color-text-primary);
+  font-size: 11px;
+  line-height: 1.15;
+}
+.campaign-stats-d20-description {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.campaign-stats-d20-legend::before {
+  display: inline-block;
+  width: 16px;
+  margin-inline-end: 6px;
+  border-top: 1px dashed currentColor;
+  vertical-align: middle;
+  content: '';
+}
 
 .campaign-stats-breakdown { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
 .campaign-stats-breakdown-card {

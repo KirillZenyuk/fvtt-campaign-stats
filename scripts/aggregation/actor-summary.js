@@ -11,7 +11,7 @@ export function summarizeActors(events, combats, summaryOptions = {}) {
   const reversed = new Set(events.flatMap(event => event.data?.isUndo ? event.data.reversesEventIds ?? [] : []))
   const combatMetadata = new Map(combats.map(combat => [combat.uuid, combat]))
   for (const event of events) {
-    if (!['attack', 'itemUse', 'damage', 'healing'].includes(event.type) || seen.has(event.id)
+    if (!['attack', 'd20Roll', 'itemUse', 'damage', 'healing'].includes(event.type) || seen.has(event.id)
       || typeof event.timestamp !== 'string' || !Number.isFinite(Date.parse(event.timestamp))) continue
     seen.add(event.id)
     unique.push(event)

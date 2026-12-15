@@ -10,7 +10,7 @@
     {{#each metrics}}
       <div class="campaign-stats-tile" data-tone="{{tone}}">
         <dt>{{localize label}}</dt>
-        <dd>{{value}}</dd>
+        <dd>{{value}}{{#if detail}} <small>{{detail}}</small>{{/if}}</dd>
         {{#if icon}}<i class="fa-solid {{icon}}" aria-hidden="true"></i>{{/if}}
       </div>
     {{/each}}
@@ -195,6 +195,49 @@
     {{/unless}}
     <p class="campaign-stats-scope-note">{{localize 'fvtt-campaign-stats.attacks.explanation'}}</p>
   </section>
+
+  {{#if d20Stats}}
+  <section class="campaign-stats-panel">
+    <div class="campaign-stats-section-heading">
+      <h2>{{localize 'fvtt-campaign-stats.d20.title'}}</h2>
+      <div class="campaign-stats-d20-filters">
+        <label class="campaign-stats-selector">{{localize 'fvtt-campaign-stats.d20.type'}}
+          <select data-d20-filter="type">
+            {{#each d20Stats.types}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{localize label}}</option>{{/each}}
+          </select>
+        </label>
+        <label class="campaign-stats-selector">{{localize 'fvtt-campaign-stats.d20.mode'}}
+          <select data-d20-filter="mode">
+            {{#each d20Stats.modes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{localize label}}</option>{{/each}}
+          </select>
+        </label>
+      </div>
+    </div>
+    {{> tiles metrics=d20Stats.metrics}}
+    {{#if d20Stats.total}}
+    <div class="campaign-stats-d20-chart-scroll">
+      <ol class="campaign-stats-d20-chart" aria-label="{{localize 'fvtt-campaign-stats.d20.distribution'}}"
+        {{#if d20Stats.referenceHeight}}style="--d20-reference: {{d20Stats.referenceHeight}}%"{{/if}}>
+        {{#each d20Stats.bars}}
+        <li title="{{localize 'fvtt-campaign-stats.d20.bar' face=face count=count percent=percent}}" {{#if (eq face 1)}}data-tone="red"{{/if}} {{#if (eq face 20)}}data-tone="gold"{{/if}}>
+          <span class="campaign-stats-d20-track" style="--d20-height: {{height}}%" aria-hidden="true">
+            <span class="campaign-stats-d20-bar"></span>
+            {{#if count}}<span class="campaign-stats-d20-count">{{count}}</span>{{/if}}
+          </span>
+          <span aria-hidden="true">{{face}}</span>
+          <span class="campaign-stats-d20-description">{{localize 'fvtt-campaign-stats.d20.bar' face=face count=count percent=percent}}</span>
+        </li>
+        {{/each}}
+      </ol>
+    </div>
+    {{#if d20Stats.referenceHeight}}
+    <p class="campaign-stats-scope-note campaign-stats-d20-legend">{{localize 'fvtt-campaign-stats.d20.reference'}}</p>
+    {{/if}}
+    {{else}}
+    <p class="campaign-stats-scope-note">{{localize 'fvtt-campaign-stats.d20.empty'}}</p>
+    {{/if}}
+  </section>
+  {{/if}}
 
   <section class="campaign-stats-panel">
     <div class="campaign-stats-section-heading"><h2>{{localize 'fvtt-campaign-stats.items.title'}}</h2></div>

@@ -1,3 +1,5 @@
+import { D20_MODES, D20_TYPES } from '../constants.js'
+
 export const partyActorUuid = reference => reference?.group === 'party'
   ? reference.baseActorUuid ?? reference.actorUuid ?? null : null
 
@@ -5,7 +7,7 @@ export const partyActorUuid = reference => reference?.group === 'party'
 export function partyActorAliases(events) {
   const aliases = new Map()
   for (const event of events) {
-    if (!['attack', 'itemUse', 'damage', 'healing'].includes(event.type)
+    if (!['attack', 'd20Roll', 'itemUse', 'damage', 'healing'].includes(event.type)
       || typeof event.timestamp !== 'string' || !Number.isFinite(Date.parse(event.timestamp))) continue
     for (const reference of [event.source, event.target]) {
       const owner = partyActorUuid(reference)
@@ -31,11 +33,22 @@ export function summarizePartyDamage(events, {
   const rolls = new Set()
   const counters = () => ({ damageDealt: 0, damageTaken: 0, healingDone: 0, healingReceived: 0,
     attacks: 0, hits: 0, misses: 0, unknownOutcomes: 0, criticals: 0, fumbles: 0, itemUses: 0, spellUses: 0 })
-  const summary = { ...counters(), eventCount: 0, healingEventCount: 0 }
+  const summary = { ...counters(), eventCount: 0, healingEventCount: 0, d20: {} }
+  const countD20 = (type, { d20: face, d20Mode }) => {
+    if (!Number.isInteger(face) || face < 1 || face > 20 || !D20_TYPES.includes(type)) return
+    const mode = D20_MODES.includes(d20Mode) ? d20Mode : 'unknown'
+    const modes = summary.d20[type] ??= {}
+    const counts = modes[mode] ??= Array(20).fill(0)
+    counts[face - 1]++
+  }
+  const scopedActorUuid = reference => {
+    const uuid = actorUuidForReference(reference)
+    return uuid && (!actorUuid || uuid === actorUuid) ? uuid : null
+  }
   const reversed = new Set(events.flatMap(event => event.data?.isUndo ? event.data.reversesEventIds ?? [] : []))
   const actorRow = reference => {
-    const uuid = actorUuidForReference(reference)
-    if (!uuid || (actorUuid && actorUuid !== uuid)) return null
+    const uuid = scopedActorUuid(reference)
+    if (!uuid) return null
     if (!actors.has(uuid)) actors.set(uuid, { actorUuid: uuid, name: reference.name ?? uuid, ...counters() })
     return actors.get(uuid)
   }
@@ -61,6 +74,10 @@ export function summarizePartyDamage(events, {
   for (const event of events) {
     if (event.data?.isUndo || reversed.has(event.id) || seen.has(event.id)) continue
     seen.add(event.id)
+    if (event.type === 'd20Roll') {
+      if (scopedActorUuid(event.source)) countD20(event.data?.d20Type, event.data ?? {})
+      continue
+    }
     if (event.type === 'itemUse' || event.type === 'attack') {
       const actor = actorRow(event.source)
       if (!actor) continue
@@ -76,6 +93,7 @@ export function summarizePartyDamage(events, {
           event.item?.activityId, event.occurrenceId])
         if (!rolls.has(key)) {
           rolls.add(key)
+          countD20('attack', event.data ?? {})
           add(event.source, 'attacks')
           if (event.data?.isCritical === true) add(event.source, 'criticals')
           if (event.data?.isFumble === true) add(event.source, 'fumbles')
