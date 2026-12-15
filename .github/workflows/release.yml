@@ -1,0 +1,81 @@
+name: Foundry module release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: foundry-module-release
+  queue: max
+
+jobs:
+  release:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Run tests
+        run: npm test
+      - name: Build module assets
+        id: bundle
+        shell: bash
+        run: |
+          bundle="$(mktemp -d "$RUNNER_TEMP/foundry-release.XXXXXX")"
+          version="$(node tools/stage-release.mjs "$GITHUB_REPOSITORY" "$GITHUB_RUN_NUMBER" "$bundle")"
+          (cd "$bundle/package" && zip -qr ../module.zip .)
+          unzip -tq "$bundle/module.zip"
+          unzip -p "$bundle/module.zip" module.json | cmp "$bundle/module.json" -
+          {
+            printf 'directory=%s\n' "$bundle"
+            printf 'tag=v%s\n' "$version"
+          } >> "$GITHUB_OUTPUT"
+      - name: Publish GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.bundle.outputs.directory }}
+          TAG: ${{ steps.bundle.outputs.tag }}
+        run: |
+          tag_ref="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" \
+            --jq ".[] | select(.ref == \"refs/tags/$TAG\") | .ref")"
+          if [[ -n "$tag_ref" ]]; then
+            tagged_commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
+            if [[ "$tagged_commit" != "$GITHUB_SHA" ]]; then
+              echo "::error::Release tag $TAG points to a different commit."
+              exit 1
+            fi
+          fi
+
+          latest_tag="$(gh release list --exclude-drafts --exclude-pre-releases --limit 100 \
+            --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')"
+          mark_latest=true
+          if [[ -n "$latest_tag" ]] &&
+            [[ "$(printf '%s\n' "${latest_tag#v}" "${TAG#v}" | sort -V | tail -n 1)" != "${TAG#v}" ]]; then
+            mark_latest=false
+          fi
+
+          assets=("$BUNDLE/module.json" "$BUNDLE/module.zip")
+          if existing="$(gh release view "$TAG" --json isDraft,targetCommitish 2>/dev/null)"; then
+            if [[ "$(jq -r '.isDraft' <<< "$existing")" == false ]]; then
+              echo "Release $TAG is already published."
+              exit 0
+            fi
+            if [[ "$(jq -r '.targetCommitish' <<< "$existing")" != "$GITHUB_SHA" ]]; then
+              echo "::error::Draft release $TAG belongs to a different commit."
+              exit 1
+            fi
+            gh release upload "$TAG" "${assets[@]}" --clobber
+            gh release edit "$TAG" --draft=false --latest="$mark_latest"
+          else
+            gh release create "$TAG" "${assets[@]}" --target "$GITHUB_SHA" \
+              --title "Campaign Stats $TAG" --generate-notes --latest="$mark_latest"
+          fi

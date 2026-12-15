@@ -1,0 +1,339 @@
+{{#*inline "artwork"}}
+  <span class="campaign-stats-artwork" aria-hidden="true">
+    <i class="fa-solid {{icon}}"></i>
+    {{#if image}}<img src="{{image}}" alt="" loading="lazy" decoding="async">{{/if}}
+  </span>
+{{/inline}}
+
+{{#*inline "tiles"}}
+  <dl class="campaign-stats-tiles">
+    {{#each metrics}}
+      <div class="campaign-stats-tile" data-tone="{{tone}}">
+        <dt>{{localize label}}</dt>
+        <dd>{{value}}</dd>
+        {{#if icon}}<i class="fa-solid {{icon}}" aria-hidden="true"></i>{{/if}}
+      </div>
+    {{/each}}
+  </dl>
+{{/inline}}
+
+{{#*inline "listHeader"}}
+  <div class="campaign-stats-row campaign-stats-row-heading" role="row">
+    {{#each headers}}
+      {{#unless (and ../personal (eq key "actorName"))}}
+      <div role="columnheader" {{#unless (eq ariaSort "none")}}aria-sort="{{ariaSort}}"{{/unless}}>
+        {{#if key}}
+        <button type="button" class="campaign-stats-sort-button" data-action="sortTable" data-table="{{table}}"
+          data-sort-key="{{key}}" title="{{localize nextDirectionLabel}}">
+          {{localize label}}<span aria-hidden="true">{{indicator}}</span>
+        </button>
+        {{else}}{{localize label}}{{/if}}
+      </div>
+      {{/unless}}
+    {{/each}}
+  </div>
+{{/inline}}
+
+{{#*inline "featuredItem"}}
+  <div class="campaign-stats-featured">
+    {{> artwork artwork}}
+    <div class="campaign-stats-featured-name">
+      <small>{{localize label}}</small>
+      <strong>{{name}}</strong>
+      {{#unless personal}}<small>{{actorName}}</small>{{/unless}}
+    </div>
+    <strong class="campaign-stats-featured-value">{{value}}</strong>
+  </div>
+{{/inline}}
+
+<div class="campaign-stats-shell">
+  <header class="campaign-stats-toolbar">
+    {{#if canViewStats}}
+    <nav class="campaign-stats-tabs" aria-label="{{localize 'fvtt-campaign-stats.sidebar.viewsLabel'}}">
+      {{#each tabs}}
+      <button type="button" class="campaign-stats-tab {{#if isCurrent}}campaign-stats-is-current{{/if}}"
+        data-action="selectView" data-view="{{id}}" aria-pressed="{{isCurrent}}">{{localize label}}</button>
+      {{/each}}
+    </nav>
+    {{/if}}
+    {{#if canMaintain}}
+    <button type="button" class="campaign-stats-tools-button" data-action="toggleMaintenance"
+      aria-expanded="{{maintenanceOpen}}" aria-controls="{{moduleId}}-maintenance">
+      <i class="fa-solid fa-gear" aria-hidden="true"></i>{{localize 'fvtt-campaign-stats.maintenance.title'}}
+    </button>
+    {{/if}}
+  </header>
+
+  {{#if canMaintain}}{{#if maintenanceOpen}}
+  <section id="{{moduleId}}-maintenance" class="campaign-stats-maintenance">
+    <h2>{{localize 'fvtt-campaign-stats.maintenance.title'}}</h2>
+    <p class="campaign-stats-scope-note">{{localize 'fvtt-campaign-stats.maintenance.scope'}}</p>
+    <div class="campaign-stats-maintenance-actions">
+      <button type="button" data-action="exportRaw" {{#if maintenanceBusy}}disabled{{/if}}>{{localize 'fvtt-campaign-stats.maintenance.exportRaw'}}</button>
+      <button type="button" data-action="exportAggregates" {{#if maintenanceBusy}}disabled{{/if}}>{{localize 'fvtt-campaign-stats.maintenance.exportAggregates'}}</button>
+      <button type="button" data-action="clearStats" {{#if maintenanceBusy}}disabled{{/if}}>{{localize 'fvtt-campaign-stats.maintenance.clearTitle'}}</button>
+      <button type="button" data-action="refreshMaintenance" {{#if maintenanceBusy}}disabled{{/if}}>{{localize 'fvtt-campaign-stats.maintenance.refresh'}}</button>
+    </div>
+    {{#if maintenanceBusy}}<p role="status">{{localize 'fvtt-campaign-stats.maintenance.working'}}</p>{{/if}}
+    {{#if maintenanceNotice}}<p role="status" class="{{#if maintenanceNotice.error}}campaign-stats-maintenance-error{{/if}}">{{localize maintenanceNotice.key}} {{maintenanceNotice.filename}}</p>{{/if}}
+    {{#if maintenanceDiagnostics}}
+    <dl class="campaign-stats-combat-details">
+      <div><dt>{{localize 'fvtt-campaign-stats.maintenance.events'}}</dt><dd>{{maintenanceDiagnostics.eventCount}}</dd></div>
+      <div><dt>{{localize 'fvtt-campaign-stats.maintenance.chunks'}}</dt><dd>{{maintenanceDiagnostics.chunkCount}}</dd></div>
+      <div><dt>{{localize 'fvtt-campaign-stats.maintenance.payload'}}</dt><dd>{{maintenanceDiagnostics.payloadKiB}}</dd></div>
+      <div><dt>{{localize 'fvtt-campaign-stats.maintenance.writer'}}</dt><dd>{{maintenanceDiagnostics.writerLabel}}</dd></div>
+      <div><dt>{{localize 'fvtt-campaign-stats.maintenance.lastEvent'}}</dt><dd>{{maintenanceDiagnostics.lastEventLabel}}</dd></div>
+    </dl>
+    <p class="campaign-stats-scope-note">Foundry {{maintenanceDiagnostics.versions.foundry}} · D&D5e {{maintenanceDiagnostics.versions.system}} · Midi-QOL {{maintenanceDiagnostics.versions.midiQol}}</p>
+    <dl class="campaign-stats-collectors" aria-label="{{localize 'fvtt-campaign-stats.maintenance.collector'}}">
+      {{#each maintenanceDiagnostics.collectorRows}}<div><dt>{{name}}</dt><dd>{{status}}</dd></div>{{/each}}
+    </dl>
+    {{#if maintenanceDiagnostics.lastEventJson}}<details><summary>{{localize 'fvtt-campaign-stats.maintenance.eventDetails'}}</summary><pre class="campaign-stats-debug-event">{{maintenanceDiagnostics.lastEventJson}}</pre></details>{{/if}}
+    {{/if}}
+    {{#if inspectionFailed}}<p class="campaign-stats-maintenance-error">{{localize 'fvtt-campaign-stats.maintenance.inspectFailed'}}</p>{{/if}}
+  </section>
+  {{/if}}{{/if}}
+
+  {{#if canViewStats}}
+  {{#if isChatFallback}}<p class="campaign-stats-scope-note">{{localize 'fvtt-campaign-stats.fallback.hint'}}</p>{{/if}}
+  {{#if isStatsView}}
+  {{#if statsAvailable}}
+  {{#if isActorView}}
+    {{#if actorOptions.length}}
+    <section class="campaign-stats-profile">
+      <div class="campaign-stats-portrait">{{> artwork actorPortrait}}</div>
+      <div class="campaign-stats-profile-heading">
+        <h1>{{actorDetails.name}}</h1>
+        <label class="campaign-stats-selector">{{localize 'fvtt-campaign-stats.actor.select'}}
+          <select name="campaign-stats-actor">
+            {{#each actorOptions}}<option value="{{actorUuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+          </select>
+        </label>
+        <nav class="campaign-stats-tabs" aria-label="{{localize 'fvtt-campaign-stats.actor.contributionLabel'}}">
+          {{#each actorContributionOptions}}
+          <button type="button" class="campaign-stats-tab {{#if isCurrent}}campaign-stats-is-current{{/if}}"
+            data-action="selectContribution" data-contribution="{{id}}" aria-pressed="{{isCurrent}}">{{localize label}}</button>
+          {{/each}}
+        </nav>
+        <p class="campaign-stats-scope-note">{{localize scopeNote}}</p>
+      </div>
+    </section>
+    {{else}}
+    <section class="campaign-stats-empty-state"><h2>{{localize 'fvtt-campaign-stats.actor.empty'}}</h2><p>{{localize 'fvtt-campaign-stats.actor.emptyHint'}}</p></section>
+    {{/if}}
+  {{/if}}
+
+  {{#if isCombatView}}
+    {{#if combatOptions.length}}
+    <label class="campaign-stats-selector">{{localize 'fvtt-campaign-stats.combat.select'}}
+      <select name="campaign-stats-combat">
+        {{#each combatOptions}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}} · {{dateLabel}}</option>{{/each}}
+      </select>
+    </label>
+    <section class="campaign-stats-panel">
+      <div class="campaign-stats-section-heading">
+        <h1>{{combatDetails.name}}</h1>
+        <p>{{localize combatDetails.statusLabel}}</p>
+      </div>
+      <dl class="campaign-stats-combat-details">
+        <div><dt>{{localize 'fvtt-campaign-stats.combat.started'}}</dt><dd>{{combatDetails.startedLabel}}</dd></div>
+        <div><dt>{{localize 'fvtt-campaign-stats.combat.ended'}}</dt><dd>{{combatDetails.endedLabel}}</dd></div>
+        <div><dt>{{localize 'fvtt-campaign-stats.combat.duration'}}</dt><dd>{{combatDetails.durationMinutes}}</dd></div>
+        <div><dt>{{localize 'fvtt-campaign-stats.combat.rounds'}}</dt><dd>{{combatDetails.roundsObserved}}</dd></div>
+        <div><dt>{{localize 'fvtt-campaign-stats.combat.turns'}}</dt><dd>{{combatDetails.turnsObserved}}</dd></div>
+      </dl>
+    </section>
+    {{else}}
+    <section class="campaign-stats-empty-state"><h2>{{localize 'fvtt-campaign-stats.combat.empty'}}</h2><p>{{localize 'fvtt-campaign-stats.combat.emptyHint'}}</p></section>
+    {{/if}}
+  {{/if}}
+
+  {{#if damageSummary}}
+  {{#unless isActorView}}<p class="campaign-stats-scope-note">{{localize scopeNote}}</p>{{/unless}}
+  <section class="campaign-stats-panel">
+    <div class="campaign-stats-section-heading">
+      <h2>{{localize 'fvtt-campaign-stats.damage.totals'}}</h2>
+      <p>{{localize 'fvtt-campaign-stats.damage.applicationCounts' damage=damageSummary.eventCount healing=damageSummary.healingEventCount}}</p>
+    </div>
+    {{> tiles metrics=hpTiles}}
+    {{#unless isActorView}}
+    {{#if tables.damage.rows.length}}
+    <div class="campaign-stats-list campaign-stats-list--four" role="table" aria-label="{{localize 'fvtt-campaign-stats.damage.totals'}}">
+      {{> listHeader headers=tables.damage.headers}}
+      {{#each tables.damage.rows}}
+      <div class="campaign-stats-row" role="row">
+        <div role="cell">
+          <button type="button" class="campaign-stats-row-link" data-action="openActor" data-actor-uuid="{{actorUuid}}">
+            {{> artwork artwork}}<strong>{{name}}</strong>
+          </button>
+        </div>
+        <div role="cell">{{damageDealt}}</div><div role="cell">{{damageTaken}}</div>
+        <div role="cell">{{healingDone}}</div><div role="cell">{{healingReceived}}</div>
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
+    {{/unless}}
+  </section>
+
+  <section class="campaign-stats-panel">
+    <div class="campaign-stats-section-heading"><h2>{{localize 'fvtt-campaign-stats.attacks.title'}}</h2></div>
+    {{> tiles metrics=attackTiles}}
+    {{#unless isActorView}}
+    {{#if tables.attacks.rows.length}}
+    <div class="campaign-stats-list campaign-stats-list--attacks" role="table" aria-label="{{localize 'fvtt-campaign-stats.attacks.title'}}">
+      {{> listHeader headers=tables.attacks.headers}}
+      {{#each tables.attacks.rows}}
+      <div class="campaign-stats-row" role="row">
+        <div role="cell"><strong>{{name}}</strong></div><div role="cell">{{attacks}}</div><div role="cell">{{hits}}</div>
+        <div role="cell">{{misses}}</div><div role="cell">{{unknownOutcomes}}</div><div role="cell">{{criticals}}</div>
+        <div role="cell">{{fumbles}}</div><div role="cell">{{hitRateLabel}}</div>
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
+    {{/unless}}
+    <p class="campaign-stats-scope-note">{{localize 'fvtt-campaign-stats.attacks.explanation'}}</p>
+  </section>
+
+  <section class="campaign-stats-panel">
+    <div class="campaign-stats-section-heading"><h2>{{localize 'fvtt-campaign-stats.items.title'}}</h2></div>
+    {{> tiles metrics=useTiles}}
+    {{#if favorites.length}}
+    <div class="campaign-stats-highlights">
+      {{#each favorites}}{{> featuredItem personal=../isActorView}}{{/each}}
+    </div>
+    {{/if}}
+    {{#if tables.items.rows.length}}
+    <div class="campaign-stats-rankings">
+      {{#each itemRankings}}
+      {{#if (or item spell)}}
+      <section>
+        <h3>{{localize label}}</h3>
+        {{#if item}}{{> featuredItem item label="fvtt-campaign-stats.items.item" value=itemValue personal=../isActorView}}{{/if}}
+        {{#if spell}}{{> featuredItem spell label="fvtt-campaign-stats.items.spells" value=spellValue personal=../isActorView}}{{/if}}
+      </section>
+      {{/if}}
+      {{/each}}
+    </div>
+    <div class="campaign-stats-list campaign-stats-list--items {{#if isActorView}}campaign-stats-list--personal{{/if}}" role="table" aria-label="{{localize 'fvtt-campaign-stats.items.title'}}">
+      {{> listHeader headers=tables.items.headers personal=isActorView}}
+      {{#each tables.items.rows}}
+      <div class="campaign-stats-row" role="row">
+        <div class="campaign-stats-row-name" role="cell">{{> artwork artwork}}<strong>{{name}}</strong></div>
+        {{#unless @root.isActorView}}<div class="campaign-stats-row-text" role="cell">{{actorName}}</div>{{/unless}}
+        <div role="cell">{{uses}}</div><div role="cell">{{attacks}}</div><div role="cell">{{damageDealt}}</div>
+        <div role="cell">{{averageDamageLabel}}</div><div role="cell">{{efficiencyLabel}}</div>
+        <div role="cell">{{knownMaxObservations}} / {{damageObservations}}</div>
+      </div>
+      {{/each}}
+    </div>
+    <p class="campaign-stats-scope-note">{{localize 'fvtt-campaign-stats.items.measurements' minimum=damageSummary.minimumUsesForEfficiency}}</p>
+    {{/if}}
+  </section>
+  {{else}}
+    {{#if isGlobalView}}
+    <section class="campaign-stats-empty-state">
+      <h2>{{localize 'fvtt-campaign-stats.damage.empty'}}</h2>
+      <p>{{localize 'fvtt-campaign-stats.damage.emptyHint'}}</p>
+    </section>
+    {{/if}}
+  {{/if}}
+
+  {{#if actorDetails}}
+  <section class="campaign-stats-panel">
+    <div class="campaign-stats-section-heading"><h2>{{localize 'fvtt-campaign-stats.actor.combats'}}</h2></div>
+    {{#if actorCombats.length}}
+    <div class="campaign-stats-list campaign-stats-list--combats" role="table" aria-label="{{localize 'fvtt-campaign-stats.actor.combats'}}">
+      {{> listHeader headers=tables.actorCombats.headers}}
+      {{#each actorCombats}}
+      <div class="campaign-stats-row" role="row">
+        <div role="cell"><strong>{{name}}</strong></div><div class="campaign-stats-row-text" role="cell">{{dateLabel}}</div>
+        <div role="cell">{{damageDealt}}</div><div role="cell">{{damageTaken}}</div>
+        <div role="cell">{{healingDone}}</div><div role="cell">{{healingReceived}}</div>
+        <div role="cell">{{attacks}}</div><div role="cell">{{itemUses}}</div>
+        <div role="cell"><button type="button" class="campaign-stats-combat-link" data-action="openCombat"
+          data-combat-uuid="{{uuid}}">{{localize 'fvtt-campaign-stats.actor.openCombat'}}</button></div>
+      </div>
+      {{/each}}
+    </div>
+    {{else}}
+    <p class="campaign-stats-scope-note">{{localize 'fvtt-campaign-stats.actor.noCombats'}}</p>
+    {{/if}}
+  </section>
+  {{/if}}
+  {{else}}
+  <section class="campaign-stats-empty-state"><p>{{localize 'fvtt-campaign-stats.damage.unavailable'}}</p></section>
+  {{/if}}
+
+  {{else}}
+  {{#if canViewGmStats}}
+  {{#if gmSummary}}
+  <section class="campaign-stats-panel">
+    <label class="campaign-stats-selector">{{localize 'fvtt-campaign-stats.gm.scope'}}
+      <select name="campaign-stats-gm">
+        <option value="" {{#if gmCampaignSelected}}selected{{/if}}>{{localize 'fvtt-campaign-stats.gm.campaign'}}</option>
+        {{#each gmCombatOptions}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}} · {{dateLabel}}</option>{{/each}}
+      </select>
+    </label>
+    {{> tiles metrics=gmTiles}}
+    {{#if gmPressureTiles.length}}{{> tiles metrics=gmPressureTiles}}{{/if}}
+    <p class="campaign-stats-scope-note">{{localize 'fvtt-campaign-stats.gm.profileNote'}}</p>
+  </section>
+
+  {{#each gmBreakdowns}}
+  <section class="campaign-stats-panel">
+    <div class="campaign-stats-section-heading"><h2>{{localize label}}</h2></div>
+    <div class="campaign-stats-breakdown">
+      {{#each rows}}
+      <section class="campaign-stats-breakdown-card" data-category="{{id}}">
+        <h3>{{localize label}}</h3>
+        <dl>
+          <div><dt>{{localize 'fvtt-campaign-stats.damage.dealt'}}</dt><dd>{{damageDealt}}</dd></div>
+          <div><dt>{{localize 'fvtt-campaign-stats.damage.taken'}}</dt><dd>{{damageTaken}}</dd></div>
+          <div><dt>{{localize 'fvtt-campaign-stats.healing.done'}}</dt><dd>{{healingDone}}</dd></div>
+          <div><dt>{{localize 'fvtt-campaign-stats.healing.received'}}</dt><dd>{{healingReceived}}</dd></div>
+        </dl>
+      </section>
+      {{/each}}
+    </div>
+  </section>
+  {{/each}}
+
+  <section class="campaign-stats-panel">
+    <div class="campaign-stats-section-heading"><h2>{{localize 'fvtt-campaign-stats.gm.abilities'}}</h2></div>
+    {{#if tables.gmAbilities.rows.length}}
+    <div class="campaign-stats-list campaign-stats-list--abilities" role="table" aria-label="{{localize 'fvtt-campaign-stats.gm.abilities'}}">
+      {{> listHeader headers=tables.gmAbilities.headers}}
+      {{#each tables.gmAbilities.rows}}
+      <div class="campaign-stats-row" role="row">
+        <div class="campaign-stats-row-name" role="cell">{{> artwork artwork}}<strong>{{name}}</strong></div>
+        <div class="campaign-stats-row-text" role="cell">{{sourceName}}</div>
+        <div role="cell">{{uses}}</div><div role="cell">{{damageDealt}}</div>
+        <div role="cell">{{partyDamage}}</div><div role="cell">{{damageApplications}}</div>
+      </div>
+      {{/each}}
+    </div>
+    {{else}}<p class="campaign-stats-scope-note">{{localize 'fvtt-campaign-stats.gm.noAbilities'}}</p>{{/if}}
+  </section>
+  <section class="campaign-stats-panel">
+    <div class="campaign-stats-section-heading"><h2>{{localize 'fvtt-campaign-stats.gm.victims'}}</h2></div>
+    {{#if tables.gmVictims.rows.length}}
+    <div class="campaign-stats-list campaign-stats-list--four" role="table" aria-label="{{localize 'fvtt-campaign-stats.gm.victims'}}">
+      {{> listHeader headers=tables.gmVictims.headers}}
+      {{#each tables.gmVictims.rows}}
+      <div class="campaign-stats-row" role="row">
+        <div role="cell"><strong>{{name}}</strong></div><div role="cell">{{damageTaken}}</div>
+        <div role="cell">{{damageApplications}}</div><div role="cell">{{healingReceived}}</div><div role="cell">{{healingApplications}}</div>
+      </div>
+      {{/each}}
+    </div>
+    {{else}}<p class="campaign-stats-scope-note">{{localize 'fvtt-campaign-stats.gm.noVictims'}}</p>{{/if}}
+  </section>
+  {{else}}<section class="campaign-stats-empty-state"><p>{{localize 'fvtt-campaign-stats.gm.unavailable'}}</p></section>{{/if}}
+  {{else}}<section class="campaign-stats-empty-state"><p>{{localize 'fvtt-campaign-stats.gm.activeRequired'}}</p></section>{{/if}}
+  {{/if}}
+  {{else}}
+  <p>{{localize 'fvtt-campaign-stats.permissions.playerViewDisabled'}}</p>
+  {{/if}}
+</div>

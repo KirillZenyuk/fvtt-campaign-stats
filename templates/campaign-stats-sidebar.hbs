@@ -1,0 +1,66 @@
+<div class="campaign-stats-sidebar-content">
+  <header class="campaign-stats-sidebar-header">
+    <h2>{{title}}</h2>
+    <div class="campaign-stats-sidebar-actions">
+      <button
+        type="button"
+        class="campaign-stats-collection-toggle {{#if collectionEnabled}}campaign-stats-is-active{{else}}campaign-stats-is-paused{{/if}}"
+        data-action="toggleCollection"
+        data-tooltip="fvtt-campaign-stats.sidebar.toggleCollection"
+        {{#unless canToggleCollection}}disabled{{/unless}}
+        aria-label="{{localize 'fvtt-campaign-stats.sidebar.toggleCollection'}}"
+        aria-pressed="{{collectionEnabled}}"
+      >
+        <i class="fa-solid {{#if collectionEnabled}}fa-toggle-on{{else}}fa-toggle-off{{/if}}"></i>
+      </button>
+      <button
+        type="button"
+        class="icon fa-solid fa-up-right-from-square"
+        data-action="popout"
+        data-tooltip="fvtt-campaign-stats.sidebar.openPopout"
+        aria-label="{{localize 'fvtt-campaign-stats.sidebar.openPopout'}}"
+      ></button>
+    </div>
+  </header>
+
+  {{#if canViewStats}}
+  <div class="campaign-stats-collection-status {{#if collectionEnabled}}campaign-stats-is-active{{else}}campaign-stats-is-paused{{/if}}">
+    <i class="fa-solid {{#if collectionEnabled}}fa-circle-play{{else}}fa-circle-pause{{/if}}"></i>
+    <span>
+      {{#if collectionEnabled}}
+        {{localize 'fvtt-campaign-stats.sidebar.collectionEnabled'}}
+      {{else}}
+        {{localize 'fvtt-campaign-stats.sidebar.collectionDisabled'}}
+      {{/if}}
+    </span>
+  </div>
+
+  {{#if isGM}}
+  <div class="campaign-stats-storage-status {{#if storageStatus.ready}}campaign-stats-is-ready{{else}}campaign-stats-is-waiting{{/if}}">
+    <i class="fa-solid {{#if storageStatus.ready}}fa-database{{else}}fa-triangle-exclamation{{/if}}"></i>
+    <span>
+      {{localize storageMessage eventCount=storageStatus.eventCount chunkCount=storageStatus.chunkCount}}
+    </span>
+  </div>
+  {{#if storageStatus.ready}}
+  <p class="campaign-stats-storage-details">
+    {{localize 'fvtt-campaign-stats.storage.size' size=storageKiB}}
+    {{#if storageStatus.lastEventAt}}<br>{{localize 'fvtt-campaign-stats.storage.lastEvent' timestamp=storageStatus.lastEventAt}}{{/if}}
+  </p>
+  {{/if}}
+  {{/if}}
+
+  <nav class="campaign-stats-sidebar-views" aria-label="{{localize 'fvtt-campaign-stats.sidebar.viewsLabel'}}">
+    {{#each views}}
+      <button type="button" data-action="openView" data-view="{{id}}">{{localize label}}</button>
+    {{/each}}
+  </nav>
+
+  <section class="campaign-stats-sidebar-empty">
+    <h3>{{localize 'fvtt-campaign-stats.damage.title'}}</h3>
+    <p>{{localize 'fvtt-campaign-stats.empty.sidebarMessage'}}</p>
+  </section>
+  {{else}}
+  <p>{{localize 'fvtt-campaign-stats.permissions.playerViewDisabled'}}</p>
+  {{/if}}
+</div>

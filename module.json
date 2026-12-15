@@ -1,0 +1,48 @@
+{
+  "id": "fvtt-campaign-stats",
+  "title": "Campaign Stats",
+  "description": "Collects and displays campaign roll, damage, healing, combat, actor, and item statistics.",
+  "version": "0.1.0",
+  "authors": [
+    {
+      "name": "Kirill Zenyuk"
+    }
+  ],
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "esmodules": [
+    "scripts/main.js"
+  ],
+  "styles": [
+    "styles/campaign-stats.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "relationships": {
+    "systems": [
+      {
+        "id": "dnd5e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "5"
+        }
+      }
+    ],
+    "recommends": [
+      {
+        "id": "midi-qol",
+        "type": "module"
+      }
+    ]
+  },
+  "socket": true,
+  "license": "LICENSE",
+  "readme": "README.md"
+}

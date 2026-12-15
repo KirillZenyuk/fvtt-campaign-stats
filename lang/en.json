@@ -1,0 +1,209 @@
+{
+  "fvtt-campaign-stats": {
+    "empty": {
+      "dashboardIntro": "Review campaign, combat, and party statistics.",
+      "dashboardMessage": "Statistics views will become available when combat collectors and summaries are connected.",
+      "sidebarMessage": "Open Global, Combat, or Actor for party statistics. The active GM can inspect combat sides and hostile abilities in GM View.",
+      "title": "Statistics views coming soon"
+    },
+    "settings": {
+      "allowPlayerView": {
+        "hint": "Allow players to view statistics for the whole party. GM summaries and raw event storage remain restricted.",
+        "name": "Allow Player View"
+      },
+      "collectFromMidiQol": {
+        "hint": "Use Midi-QOL workflow hooks for attacks, applied damage, healing, and item usage. Native chat fallback runs only when Midi-QOL is inactive.",
+        "name": "Collect From Midi-QOL"
+      },
+      "debug": {
+        "hint": "Write diagnostic messages to the browser console.",
+        "name": "Enable Debug Logging"
+      },
+      "enabled": {
+        "hint": "Collect campaign statistics while this world is active.",
+        "name": "Enable Campaign Stats"
+      },
+      "minimumUsesForEfficiency": {
+        "hint": "Minimum number of completed uses with known damage maxima required before an item or spell appears in efficiency rankings.",
+        "name": "Minimum Uses for Efficiency Rankings"
+      },
+      "retentionMode": {
+        "choices": {
+          "forever": "Keep forever"
+        },
+        "hint": "Keep the entire event history. Records are removed only by an explicit GM reset.",
+        "name": "Raw Event Retention"
+      }
+    },
+    "sidebar": {
+      "collectionDisabled": "Collection paused",
+      "collectionEnabled": "Collection enabled",
+      "openPopout": "Open as window",
+      "toggleCollection": "Toggle statistics collection",
+      "title": "Campaign Stats",
+      "viewsLabel": "Campaign stats views"
+    },
+    "storage": {
+      "notReady": "Storage is not ready",
+      "ready": "Storage ready: {eventCount} events in {chunkCount} chunks",
+      "notInitialized": "Storage is initializing",
+      "noActiveGM": "No active GM; collection is paused",
+      "notActiveGM": "Storage is managed by the active GM",
+      "gmRequired": "Storage is managed by the GM",
+      "initializationFailed": "Storage initialization failed; see the console",
+      "writeFailed": "Storage write failed; see the console",
+      "size": "Event payloads: {size} KiB",
+      "lastEvent": "Last event: {timestamp}"
+    },
+    "permissions": {
+      "playerViewDisabled": "The GM has not enabled player access to Campaign Stats."
+    },
+    "maintenance": {
+      "title": "GM tools",
+      "scope": "Exports and clearing cover the entire campaign, including private GM data. JSON downloads are generated on this client.",
+      "exportRaw": "Export events JSON",
+      "exportAggregates": "Export summaries JSON",
+      "refresh": "Refresh diagnostics",
+      "working": "Working…",
+      "cancelled": "Clearing cancelled.",
+      "cleared": "Statistics cleared.",
+      "downloadStarted": "Download requested:",
+      "failed": "The action failed. See the browser console for details.",
+      "inspectFailed": "Event details could not be loaded. See storage status and the browser console.",
+      "events": "Stored events",
+      "chunks": "Storage chunks",
+      "payload": "Event payloads (KiB)",
+      "writer": "Active GM",
+      "lastEvent": "Last event time",
+      "collector": "Collector",
+      "status": "Status",
+      "eventDetails": "Inspect last event",
+      "clearTitle": "Clear Campaign Stats",
+      "clearConfirmation": "Permanently delete all Campaign Stats event history in this world? This cannot be undone."
+    },
+    "damage": {
+      "title": "Party statistics",
+      "totals": "Damage and healing",
+      "dealt": "Damage dealt",
+      "taken": "Damage taken",
+      "applications": "Damage applications",
+      "applicationCounts": "Active applications: {damage} damage · {healing} healing",
+      "partyOnly": "Whole campaign · Player characters · Summons and other creatures are not included here yet.",
+      "empty": "No party statistics recorded yet",
+      "emptyHint": "Complete a Midi-QOL item workflow or, with Midi-QOL inactive, create a native D&D5e attack or activity usage card while collection is enabled and a GM is connected.",
+      "unavailable": "Party statistics are unavailable. The active GM must be connected and storage must be ready. Other clients also need player viewing enabled."
+    },
+    "healing": {
+      "done": "Healing done",
+      "received": "Healing received"
+    },
+    "gm": {
+      "scope": "Statistics scope",
+      "campaign": "Whole campaign",
+      "enemyDamage": "Hostile-side damage dealt",
+      "partyDamage": "Damage taken by party",
+      "partyHealing": "HP restored to party",
+      "partyOnPartyDamage": "Party-to-party damage",
+      "damagePerRound": "Party damage / observed round",
+      "profileNote": "Party membership and token disposition are tracked independently. Applied HP changes describe recorded combat pressure; missing history stays unknown. Restored HP measures healing received.",
+      "sides": "Combat sides",
+      "groups": "Participant groups",
+      "category": "Category",
+      "sidesLabels": { "ally": "Friendly", "enemy": "Hostile", "neutral": "Neutral", "unknown": "Unknown disposition" },
+      "groupsLabels": { "party": "Party", "summon": "Summons", "other": "Other creatures", "unattributed": "Unattributed" },
+      "abilities": "Attributed hostile abilities",
+      "abilityNote": "Sorted by applied damage to the party, then total damage. Uses count completed workflows; applications count separate HP changes. Unattributed damage remains in side totals.",
+      "source": "Source",
+      "toParty": "Damage to party",
+      "noAbilities": "No attributed hostile damage recorded in this scope.",
+      "victims": "Party harm and recovery",
+      "victimNote": "Sorted by damage application count, then damage taken. Each row combines the character's token copies.",
+      "healingApplications": "Healing applications",
+      "noVictims": "No applied party damage or healing recorded in this scope.",
+      "activeRequired": "Open GM View on the active GM client. Private GM statistics are not sent through the public module socket.",
+      "unavailable": "GM statistics are unavailable. Storage must be ready on the active GM client."
+    },
+    "actor": {
+      "combatDate": "Combat date",
+      "select": "Player character",
+      "contributionLabel": "Character contribution scope",
+      "contributions": { "direct": "Character", "summons": "Summons", "combined": "Together" },
+      "scopes": {
+        "direct": "Whole campaign · Selected character's own actions and received effects.",
+        "summons": "Whole campaign · Linked summons' actions and received effects.",
+        "combined": "Whole campaign · Selected character and linked summons · Each HP application is counted once."
+      },
+      "summonNote": "Summons need a known link to a recorded party character. Global and Combat show direct character totals.",
+      "empty": "No recorded player characters",
+      "emptyHint": "Characters appear after recorded attacks, item uses, damage, or healing. Saved statistics remain available after a character is deleted.",
+      "noActiveTotals": "No active totals in this contribution scope",
+      "noActiveTotalsHint": "Recorded applications may have been undone, or no outgoing rolls or applied HP changes have been observed for the selected character/summons scope yet.",
+      "combats": "Recorded combat participation",
+      "noCombats": "No combat-linked activity recorded for this character. Activity outside combat is included in the campaign totals above.",
+      "details": "Details",
+      "openCombat": "View combat"
+    },
+    "combat": {
+      "select": "Combat encounter",
+      "started": "Started",
+      "ended": "Ended",
+      "duration": "Elapsed minutes",
+      "rounds": "Rounds observed",
+      "turns": "Turn positions observed",
+      "observedOnly": "Counts cover recorded round/turn positions; revisiting a position counts once. Missing start/end times remain unknown. Elapsed time includes pauses between start and end.",
+      "partyOnly": "Selected combat · Player characters · Summons and other creatures are not included here yet.",
+      "empty": "No recorded combats",
+      "emptyHint": "Start a combat while collection is enabled and a GM is connected. Players see encounters with recorded party activity.",
+      "status": {
+        "unknown": "Combat status unknown",
+        "inProgress": "In progress when last observed",
+        "ended": "Ended when last observed"
+      }
+    },
+    "attacks": {
+      "title": "Attack outcomes",
+      "rolls": "Attack rolls",
+      "hits": "Hits",
+      "misses": "Misses",
+      "unknown": "Unknown",
+      "criticals": "Crits",
+      "fumbles": "Fumbles",
+      "accuracy": "Accuracy",
+      "explanation": "Rolls, crits, and fumbles count once per attack. Hits and misses count per target; accuracy excludes unknown outcomes."
+    },
+    "items": {
+      "title": "Item and spell statistics",
+      "item": "Item / spell",
+      "uses": "Item / spell uses",
+      "spellUses": "Spell uses",
+      "favoriteAttack": "Favorite attack (rolls)",
+      "favoriteSpell": "Favorite spell (uses)",
+      "ranking": "Ranking",
+      "spells": "Spells",
+      "averageDamage": "Damage / use",
+      "efficiency": "Damage efficiency",
+      "coverage": "Known maxima / observations",
+      "measurements": "Average damage includes recorded uses; unmatched damage makes it unknown. Efficiency compares applied damage with known non-critical maxima before saves and mitigation. Crits can exceed 100%. Rankings require {minimum} completed uses with known maxima; coverage shows known maxima / recorded damage observations.",
+      "rankings": {
+        "totalDamage": "Most total damage",
+        "averageDamage": "Highest damage / use",
+        "efficiency": "Most efficient"
+      }
+    },
+    "title": "Campaign Stats",
+    "fallback": {
+      "hint": "Without Midi-QOL, new native D&D5e attack and activity usage cards can be recorded. Hit results and applied damage/healing are not collected."
+    },
+    "sort": {
+      "hint": "Click a column heading to sort; click again to reverse. Unknown values stay last.",
+      "ascending": "Sort ascending",
+      "descending": "Sort descending"
+    },
+    "views": {
+      "actor": "Actor",
+      "combat": "Combat",
+      "global": "Global",
+      "gm": "GM View"
+    }
+  }
+}
