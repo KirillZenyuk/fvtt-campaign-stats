@@ -177,6 +177,7 @@
       "mode": "Roll mode",
       "types": {
         "all": "All types",
+        "checks": "All checks",
         "attack": "Attacks",
         "skill": "Skill checks",
         "ability": "Ability checks",

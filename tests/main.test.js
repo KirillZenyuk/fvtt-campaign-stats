@@ -247,6 +247,10 @@ test('module startup connects settings, public API, navigation, and confirmed ma
       rawEvent({ type: 'attack', source: hero, occurrenceId: 'old-attack', data: { d20: 1 } }),
       rawEvent({ type: 'd20Roll', source: hero, occurrenceId: 'skill', data: { d20: 20, d20Type: 'skill', d20Mode: 'advantage' } }),
       rawEvent({ type: 'd20Roll', source: ally, occurrenceId: 'save', data: { d20: 9, d20Type: 'save', d20Mode: 'normal' } }),
+      rawEvent({ type: 'd20Roll', source: ally, occurrenceId: 'ability', data: { d20: 10, d20Type: 'ability', d20Mode: 'disadvantage' } }),
+      rawEvent({ type: 'd20Roll', source: ally, occurrenceId: 'tool', data: { d20: 6, d20Type: 'tool', d20Mode: 'disadvantage' } }),
+      rawEvent({ type: 'd20Roll', source: ally, occurrenceId: 'death-save', data: { d20: 8, d20Type: 'deathSave', d20Mode: 'advantage' } }),
+      rawEvent({ type: 'd20Roll', source: ally, occurrenceId: 'initiative', data: { d20: 12, d20Type: 'initiative', d20Mode: 'advantage' } }),
     ])
     const app = api.openDashboard('actor')
     app.selectedActorUuid = hero.actorUuid
@@ -261,21 +265,29 @@ test('module startup connects settings, public API, navigation, and confirmed ma
     const actor = await app._prepareContext({})
     assert.deepEqual(actor.d20Stats.metrics.map(metric => metric.value), ['2', '10.5', '1', '1'])
     await app._onRender(actor, {})
-    change('type', 'skill')
+    change('type', 'checks')
     change('mode', 'advantage')
     let filtered = (await app._prepareContext({})).d20Stats
     assert.equal(filtered.total, 1)
+    assert.equal(filtered.types.find(option => option.value === 'checks')?.selected, true)
     assert.equal(filtered.bars[19].count, 1)
     assert.equal(filtered.referenceHeight, null)
 
     api.openDashboard('global')
     const global = await app._prepareContext({})
-    assert.equal(global.d20Stats.total, 3)
+    assert.equal(global.d20Stats.total, 7)
     await app._onRender(global, {})
     change('mode', 'normal')
     filtered = (await app._prepareContext({})).d20Stats
     assert.equal(filtered.bars[8].count, 1)
     assert.equal(filtered.referenceHeight, 5)
+    change('type', 'checks')
+    change('mode', 'all')
+    filtered = (await app._prepareContext({})).d20Stats
+    assert.deepEqual(filtered.bars.filter(bar => bar.count).map(bar => bar.face), [6, 10, 20])
+    change('mode', 'disadvantage')
+    filtered = (await app._prepareContext({})).d20Stats
+    assert.deepEqual(filtered.bars.filter(bar => bar.count).map(bar => bar.face), [6, 10])
     assert.equal((await api.openDashboard('combat')._prepareContext({})).d20Stats, null)
     assert.equal((await api.openDashboard('actor')._prepareContext({})).d20Stats.bars[19].count, 1)
     app.d20Filters.clear()

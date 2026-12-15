@@ -1,12 +1,15 @@
 import { D20_MODES, D20_TYPES, MODULE_ID } from '../constants.js'
 
-export const D20_FILTERS = { type: ['all', ...D20_TYPES], mode: ['all', ...D20_MODES] }
+const CHECK_TYPES = ['skill', 'ability', 'tool']
+
+export const D20_FILTERS = { type: ['all', 'checks', ...D20_TYPES], mode: ['all', ...D20_MODES] }
 
 export function prepareD20Stats(distribution, filters, locale) {
   const { type = 'all', mode = 'all' } = filters ?? {}
+  const selectedTypes = type === 'checks' ? CHECK_TYPES : [type]
   const counts = Array(20).fill(0)
   for (const [kind, modes] of Object.entries(distribution ?? {})) {
-    if (type !== 'all' && kind !== type) continue
+    if (type !== 'all' && !selectedTypes.includes(kind)) continue
     for (const [rollMode, faces] of Object.entries(modes)) {
       if (mode !== 'all' && rollMode !== mode) continue
       faces.forEach((value, index) => { counts[index] += value })
