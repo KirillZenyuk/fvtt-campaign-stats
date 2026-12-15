@@ -30,7 +30,7 @@ jobs:
         shell: bash
         run: |
           bundle="$(mktemp -d "$RUNNER_TEMP/foundry-release.XXXXXX")"
-          version="$(node tools/stage-release.mjs "$GITHUB_REPOSITORY" "$GITHUB_RUN_NUMBER" "$bundle")"
+          version="$(node tools/stage-release.mjs "$GITHUB_REPOSITORY" "$bundle")"
           (cd "$bundle/package" && zip -qr ../module.zip .)
           unzip -tq "$bundle/module.zip"
           unzip -p "$bundle/module.zip" module.json | cmp "$bundle/module.json" -
@@ -45,6 +45,15 @@ jobs:
           BUNDLE: ${{ steps.bundle.outputs.directory }}
           TAG: ${{ steps.bundle.outputs.tag }}
         run: |
+          if existing="$(gh release view "$TAG" --json isDraft,targetCommitish 2>/dev/null)"; then
+            if [[ "$(jq -r '.isDraft' <<< "$existing")" == false ]]; then
+              echo "Release $TAG is already published. Bump package.json to publish a new version."
+              exit 0
+            fi
+          else
+            existing=""
+          fi
+
           tag_ref="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" \
             --jq ".[] | select(.ref == \"refs/tags/$TAG\") | .ref")"
           if [[ -n "$tag_ref" ]]; then
@@ -64,11 +73,7 @@ jobs:
           fi
 
           assets=("$BUNDLE/module.json" "$BUNDLE/module.zip")
-          if existing="$(gh release view "$TAG" --json isDraft,targetCommitish 2>/dev/null)"; then
-            if [[ "$(jq -r '.isDraft' <<< "$existing")" == false ]]; then
-              echo "Release $TAG is already published."
-              exit 0
-            fi
+          if [[ -n "$existing" ]]; then
             if [[ "$(jq -r '.targetCommitish' <<< "$existing")" != "$GITHUB_SHA" ]]; then
               echo "::error::Draft release $TAG belongs to a different commit."
               exit 1

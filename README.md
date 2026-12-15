@@ -14,7 +14,7 @@ https://github.com/KirillZenyuk/fvtt-campaign-stats/releases/latest/download/mod
 
 Foundry uses the same URL when you select **Update** or **Update All**. The manifest and ZIP must be accessible to the Foundry server without a GitHub login.
 
-Each push to `main` runs the tests and publishes a release containing `module.json` and `module.zip`. The release version uses the major and minor numbers from the source manifest and adds the GitHub Actions run number to its patch number. The release manifest points to the ZIP for that exact version.
+Each push to `main` runs the tests. To publish an update, increase `version` in `package.json` before pushing. For a new version, the workflow creates a matching Git tag and publishes `module.json` and `module.zip`. The release manifest copies the package version and points to the ZIP for that exact tag. Pushes with a version that has already been published skip publication.
 
 ## Development
 

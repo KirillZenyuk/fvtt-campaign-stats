@@ -2,18 +2,17 @@ import { copyFile, cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const [repository, runNumber, output] = process.argv.slice(2)
-if (!/^[\w.-]+\/[\w.-]+$/.test(repository ?? '') || !/^[1-9]\d*$/.test(runNumber ?? '') || !output) {
-  throw new Error('Usage: node tools/stage-release.mjs OWNER/REPO RUN_NUMBER OUTPUT_DIR')
+const [repository, output] = process.argv.slice(2)
+if (!/^[\w.-]+\/[\w.-]+$/.test(repository ?? '') || !output) {
+  throw new Error('Usage: node tools/stage-release.mjs OWNER/REPO OUTPUT_DIR')
 }
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const manifest = JSON.parse(await readFile(join(root, 'module.json'), 'utf8'))
-const base = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(manifest.version)
-if (!base) throw new Error('module.json version must be major.minor.patch')
-
-const [, major, minor, patch] = base
-const version = `${major}.${minor}.${BigInt(patch) + BigInt(runNumber)}`
+const { version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
+if (typeof version !== 'string' || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) {
+  throw new Error('package.json version must be major.minor.patch')
+}
 const url = `https://github.com/${repository}`
 const releaseManifest = {
   ...manifest,
